@@ -46,6 +46,18 @@ public class Account {
         return a;
     }
 
+    /** Списание. */
+    public void debit(BigDecimal amount) {
+        if (type == AccountType.WALLET && balance.compareTo(amount) < 0) {
+            throw new InsufficientFundsException(id, balance, amount);
+        }
+        balance = balance.subtract(amount);
+    }
+
+    public void credit(BigDecimal amount) {
+        balance = balance.add(amount);
+    }
+
     public UUID getId() { return id; }
     public String getOwnerId() { return ownerId; }
     public AccountType getType() { return type; }
