@@ -11,6 +11,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.UUID;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -100,12 +102,14 @@ class TransferApiTest {
 
     private ResultActions topup(String accountId, String amount) throws Exception {
         return mvc.perform(post("/api/v1/accounts/{id}/topups", accountId)
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"amount\":\"" + amount + "\"}"));
     }
 
     private ResultActions transfer(String from, String to, String amount) throws Exception {
         return mvc.perform(post("/api/v1/transfers")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fromAccountId\":\"" + from + "\",\"toAccountId\":\"" + to
                         + "\",\"amount\":\"" + amount + "\"}"));
