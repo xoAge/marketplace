@@ -19,6 +19,7 @@
 
     <modules>
         <module>payment-service</module>
-        <!-- inventory-service и order-service -->
+        <module>inventory-service</module>
+        <!-- order-service -->
     </modules>
 </project>
