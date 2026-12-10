@@ -1,0 +1,32 @@
+package io.github.xoage.marketplace.inventory.reservation;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
+
+    Optional<Reservation> findByOrderId(UUID orderId);
+
+    /** 0 строк = заказ уже есть. Если конкурент ещё не закоммитился, ждём его на уникальном индексе. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            INSERT INTO reservations (id, order_id, status, expires_at, created_at, updated_at)
+            VALUES (:id, :orderId, 'RESERVED', :expiresAt, :now, :now)
+            ON CONFLICT (order_id) DO NOTHING
+            """)
+    int insertIfAbsent(@Param("id") UUID id, @Param("orderId") UUID orderId,
+                       @Param("expiresAt") Instant expiresAt, @Param("now") Instant now);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            INSERT INTO reservation_items (reservation_id, product_id, quantity)
+            VALUES (:reservationId, :productId, :quantity)
+            """)
+    int insertItem(@Param("reservationId") UUID reservationId,
+                   @Param("productId") UUID productId, @Param("quantity") int quantity);
+}
