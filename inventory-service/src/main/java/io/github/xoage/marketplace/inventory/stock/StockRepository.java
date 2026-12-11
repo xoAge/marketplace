@@ -27,4 +27,23 @@ public interface StockRepository extends JpaRepository<Stock, UUID> {
              WHERE stock.reserved <= EXCLUDED.total
             """)
     int upsertTotal(@Param("id") UUID id, @Param("total") int total);
+
+    /** 0 строк = нарушен инвариант (reserved < qty) */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE stock
+               SET reserved = reserved - :qty, updated_at = now()
+             WHERE product_id = :id AND reserved >= :qty
+            """)
+    int tryRelease(@Param("id") UUID id, @Param("qty") int qty);
+
+    /** Списать товар по подтверждённому резерву, уходит и из total, и из reserved. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE stock
+               SET total = total - :qty, reserved = reserved - :qty, updated_at = now()
+             WHERE product_id = :id AND reserved >= :qty
+            """)
+    int tryCommit(@Param("id") UUID id, @Param("qty") int qty);
+
 }
