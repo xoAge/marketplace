@@ -1,0 +1,11 @@
+package io.github.xoage.marketplace.inventory.common;
+
+public enum ErrorCode {
+    VALIDATION_FAILED,
+    PRODUCT_NOT_FOUND,
+    INSUFFICIENT_STOCK,
+    STOCK_BELOW_RESERVED,
+    ORDER_ALREADY_RESERVED,
+    INTERNAL_ERROR
+    // RESERVATION_NOT_FOUND и INVALID_RESERVATION_STATE
+}

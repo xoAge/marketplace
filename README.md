@@ -1,5 +1,7 @@
 # Marketplace: учебный маркетплейс с платежами
 
+[![CI](https://github.com/xoAge/marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/xoAge/marketplace/actions/workflows/ci.yml)
+
 Монорепозиторий из трёх сервисов: **payment-service**, inventory-service и order-service.
 
 | Этап | Статус |
