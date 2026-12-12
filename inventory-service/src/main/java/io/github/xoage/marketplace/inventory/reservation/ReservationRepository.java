@@ -29,4 +29,23 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             """)
     int insertItem(@Param("reservationId") UUID reservationId,
                    @Param("productId") UUID productId, @Param("quantity") int quantity);
+
+    /** Guard: переход возможен только из RESERVED и только пока TTL не истёк. 0 строк = переход невозможен. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE reservations
+               SET status = 'CONFIRMED', updated_at = :now
+             WHERE id = :id AND status = 'RESERVED' AND expires_at > :now
+            """)
+    int markConfirmed(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Освободить можно и просроченный, но ещё не снятый резерв, поэтому времени в условии нет.*/
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE reservations
+               SET status = 'RELEASED', updated_at = :now
+             WHERE id = :id AND status = 'RESERVED'
+            """)
+    int markReleased(@Param("id") UUID id, @Param("now") Instant now);
+
 }
