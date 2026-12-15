@@ -1,6 +1,7 @@
 package io.github.xoage.marketplace.inventory.reservation;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -47,5 +48,32 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
              WHERE id = :id AND status = 'RESERVED'
             """)
     int markReleased(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** Кандидаты на снятие. EXPIRED*/
+    @Query(nativeQuery = true, value = """
+            SELECT id FROM reservations
+             WHERE status = 'RESERVED' AND expires_at <= :now
+             ORDER BY expires_at
+             LIMIT :limit
+            """)
+    List<UUID> findExpiredIds(@Param("now") Instant now, @Param("limit") int limit);
+
+    /** Пусто = строку держит другая транзакция или она уже не просрочена и не RESERVED.*/
+    @Query(nativeQuery = true, value = """
+            SELECT id FROM reservations
+             WHERE id = :id AND status = 'RESERVED' AND expires_at <= :now
+             FOR UPDATE SKIP LOCKED
+            """)
+    List<UUID> lockExpired(@Param("id") UUID id, @Param("now") Instant now);
+
+    /** markConfirmed: просроченный RESERVED уходит в EXPIRED. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE reservations
+               SET status = 'EXPIRED', updated_at = :now
+             WHERE id = :id AND status = 'RESERVED' AND expires_at <= :now
+            """)
+    int markExpired(@Param("id") UUID id, @Param("now") Instant now);
+
 
 }

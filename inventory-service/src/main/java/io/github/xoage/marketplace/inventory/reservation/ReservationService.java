@@ -39,6 +39,31 @@ public class ReservationService {
         return load(id);
     }
 
+    @Transactional(readOnly = true)
+    public List<UUID> findExpiredIds(int limit) {
+        return reservations.findExpiredIds(clock.instant(), limit);
+    }
+
+    /**
+     * Снять один просроченный резерв в своей транзакции.
+     * false = резерв достался другому или уже не просрочен
+     */
+    @Transactional
+    public boolean expire(UUID id) {
+        Instant now = clock.instant();
+        if (reservations.lockExpired(id, now).isEmpty()) {
+            return false;
+        }
+        if (reservations.markExpired(id, now) == 0) {
+            throw new IllegalStateException("Резерв %s не перешёл в EXPIRED под блокировкой".formatted(id));
+        }
+        Reservation reservation = load(id);
+        for (ReservationItem item : inLockOrder(reservation)) {
+            stockService.release(item.productId(), item.quantity());
+        }
+        return true;
+    }
+
     @Transactional
     public ReservationResult reserve(ReserveCommand cmd) {
         Map<UUID, Integer> wanted = normalize(cmd.lines());
