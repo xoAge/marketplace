@@ -22,3 +22,7 @@ management:
 inventory:
   reservation:
     ttl: 15m
+    sweep:
+      enabled: true
+      interval: PT30S
+      batch-size: 100
