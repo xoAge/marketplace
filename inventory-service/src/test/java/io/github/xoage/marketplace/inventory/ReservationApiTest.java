@@ -182,7 +182,7 @@ class ReservationApiTest extends AbstractIntegrationTest {
     void confirmAfterTtlIsRejectedButReleaseStillWorks() throws Exception {
         setStock(P1, 10);
         UUID id = reserveOne(UUID.randomUUID(), 4);
-        jdbc.sql("UPDATE reservations SET expires_at = now() - interval '1 second' WHERE id = :id")
+        jdbc.sql("UPDATE reservations SET expires_at = now() - interval '1 hour' WHERE id = :id")
                 .param("id", id).update();
 
         mvc.perform(post("/api/v1/reservations/{id}/confirm", id))
