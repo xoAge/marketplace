@@ -7,7 +7,7 @@
 | Этап | Статус |
 |---|---|
 | 1. payment-service: кошельки, ledger, идемпотентность, тесты на гонки | готов |
-| 2. inventory-service: резервы товара | в процессе |
+| 2. inventory-service: резервы товара | готов |
 | 3. order-service и Saga с компенсациями | в процессе |
 | 4. Keycloak (OAuth2/OIDC) | в процессе |
 | 5. OpenTelemetry | в процессе |
