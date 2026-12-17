@@ -6,7 +6,8 @@ import org.springframework.context.annotation.Import;
 
 @SpringBootTest(properties = {
         "inventory.reservation.sweep.enabled=false",
-        "inventory.reservation.sweep.batch-size=2"
+        "inventory.reservation.sweep.batch-size=2",
+        "spring.datasource.hikari.maximum-pool-size=50"
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfig.class)
