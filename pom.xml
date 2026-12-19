@@ -20,6 +20,6 @@
     <modules>
         <module>payment-service</module>
         <module>inventory-service</module>
-        <!-- order-service -->
+        <module>order-service</module>
     </modules>
 </project>
