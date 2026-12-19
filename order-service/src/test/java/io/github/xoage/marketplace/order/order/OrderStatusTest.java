@@ -10,6 +10,7 @@ class OrderStatusTest {
     private static final Set<String> ALLOWED = Set.of(
             "NEW->STOCK_RESERVED", "NEW->REJECTED",
             "STOCK_RESERVED->PAID", "STOCK_RESERVED->CANCELLING",
+            "STOCK_RESERVED->CANCELLED",
             "PAID->CONFIRMED", "PAID->CANCELLING",
             "CANCELLING->CANCELLED");
 
