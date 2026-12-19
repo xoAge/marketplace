@@ -33,6 +33,23 @@ services:
       timeout: 3s
       retries: 10
 
+  order-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: order
+      POSTGRES_USER: order
+      POSTGRES_PASSWORD: order
+    ports:
+      - "5435:5432"
+    volumes:
+      - order-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U order -d order" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   payment-db-data:
   inventory-db-data:
+  order-db-data:
