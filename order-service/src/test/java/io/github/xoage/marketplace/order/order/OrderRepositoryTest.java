@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import io.github.xoage.marketplace.order.AbstractIntegrationTest;
+import org.springframework.transaction.annotation.Transactional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -15,6 +17,8 @@ class OrderRepositoryTest extends AbstractIntegrationTest {
     OrderRepository orders;
 
     @Test
+    @Transactional
+    @DisplayName("Повторный переход не меняет заказ")
     void repeatedTransitionDoesNotChangeOrder() {
         UUID id = UUID.randomUUID();
         orders.insertNew(id, UUID.randomUUID(), new BigDecimal("10.00"), "RUB", Instant.now());

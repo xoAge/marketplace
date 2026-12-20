@@ -9,7 +9,7 @@ public enum OrderStatus {
 
     private static final Map<OrderStatus, Set<OrderStatus>> TRANSITIONS = Map.of(
             NEW,            EnumSet.of(STOCK_RESERVED, REJECTED),
-            STOCK_RESERVED, EnumSet.of(PAID, CANCELLING),
+            STOCK_RESERVED, EnumSet.of(PAID, CANCELLING, CANCELLED),
             PAID,           EnumSet.of(CONFIRMED, CANCELLING),
             CANCELLING,     EnumSet.of(CANCELLED),
             CONFIRMED,      EnumSet.noneOf(OrderStatus.class),
