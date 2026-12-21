@@ -1,6 +1,7 @@
 package io.github.xoage.marketplace.order.outbox;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -21,4 +22,21 @@ public interface OutboxRepository extends JpaRepository<OutboxMessage, UUID> {
                @Param("type") String type,
                @Param("payload") String payload,
                @Param("now") Instant now);
+
+    /** Блокирует пачку неотправленных строк.*/
+    @Query(nativeQuery = true, value = """
+            SELECT * FROM outbox
+            WHERE published_at IS NULL
+            ORDER BY created_at, id
+            LIMIT :limit
+            FOR UPDATE SKIP LOCKED
+            """)
+    List<OutboxMessage> lockBatch(@Param("limit") int limit);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE outbox SET published_at = :now
+            WHERE id = :id AND published_at IS NULL
+            """)
+    int markPublished(@Param("id") UUID id, @Param("now") Instant now);
 }
