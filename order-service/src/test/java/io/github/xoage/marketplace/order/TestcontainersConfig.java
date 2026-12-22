@@ -18,6 +18,8 @@ public class TestcontainersConfig {
     @Bean
     @ServiceConnection
     KafkaContainer kafka() {
-        return new KafkaContainer("apache/kafka:3.9.0");
+        return new KafkaContainer("apache/kafka:3.9.0")
+                .withEnv("KAFKA_LISTENERS", "PLAINTEXT://:9092,BROKER://:9093,CONTROLLER://:9094");
     }
+
 }
