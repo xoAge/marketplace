@@ -2,6 +2,10 @@ package io.github.xoage.marketplace.inventory.reservation;
 
 import static java.util.stream.Collectors.toMap;
 
+import io.github.xoage.marketplace.inventory.messaging.MessageType;
+import io.github.xoage.marketplace.inventory.messaging.Messages;
+import io.github.xoage.marketplace.inventory.messaging.Topics;
+import io.github.xoage.marketplace.inventory.outbox.OutboxWriter;
 import io.github.xoage.marketplace.inventory.common.ErrorCode;
 import io.github.xoage.marketplace.inventory.common.InventoryException;
 import io.github.xoage.marketplace.inventory.stock.StockService;
@@ -25,13 +29,15 @@ public class ReservationService {
     private final StockService stockService;
     private final ReservationProperties props;
     private final Clock clock;
+    private final OutboxWriter outbox;
 
     public ReservationService(ReservationRepository reservations, StockService stockService,
-                              ReservationProperties props, Clock clock) {
+                              ReservationProperties props, Clock clock, OutboxWriter outbox) {
         this.reservations = reservations;
         this.stockService = stockService;
         this.props = props;
         this.clock = clock;
+        this.outbox = outbox;
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +67,8 @@ public class ReservationService {
         for (ReservationItem item : inLockOrder(reservation)) {
             stockService.release(item.productId(), item.quantity());
         }
+        outbox.write(Topics.INVENTORY_EVENTS, MessageType.STOCK_EXPIRED,
+                reservation.getOrderId(), new Messages.StockExpired(reservation.getOrderId()));
         return true;
     }
 
