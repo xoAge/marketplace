@@ -9,9 +9,30 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: payment-service
+      auto-offset-reset: earliest
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+
+payment:
+  saga:
+    merchant-account-id: ${PAYMENT_MERCHANT_ACCOUNT_ID:00000000-0000-0000-0000-000000000000}
+  outbox:
+    enabled: true
+    interval: PT1S
+    batch-size: 100
+    send-timeout: PT15S
