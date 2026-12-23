@@ -1,12 +1,11 @@
 package io.github.xoage.marketplace.payment.outbox;
 
 import io.github.xoage.marketplace.payment.messaging.MessageCodec;
+import java.time.Clock;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
-import java.util.UUID;
 
 @Component
 public class OutboxWriter {
