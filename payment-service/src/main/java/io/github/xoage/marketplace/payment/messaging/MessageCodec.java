@@ -1,10 +1,9 @@
 package io.github.xoage.marketplace.payment.messaging;
 
-import org.springframework.stereotype.Component;
-import tools.jackson.databind.json.JsonMapper;
-
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class MessageCodec {
@@ -31,3 +30,4 @@ public class MessageCodec {
         return mapper.treeToValue(envelope.payload(), type);
     }
 }
+

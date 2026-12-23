@@ -1,9 +1,8 @@
 package io.github.xoage.marketplace.payment.messaging;
 
-import tools.jackson.databind.JsonNode;
-
 import java.time.Instant;
 import java.util.UUID;
+import tools.jackson.databind.JsonNode;
 
 public record MessageEnvelope(UUID messageId,
                               String type,
