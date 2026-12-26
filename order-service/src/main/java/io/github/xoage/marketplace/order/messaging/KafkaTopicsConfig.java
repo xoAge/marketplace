@@ -31,4 +31,14 @@ public class KafkaTopicsConfig {
     private NewTopic topic(String name) {
         return TopicBuilder.name(name).partitions(3).replicas(1).build();
     }
+
+    @Bean
+    NewTopic inventoryEventsDlt() {
+        return topic(Topics.INVENTORY_EVENTS + ".DLT");
+    }
+
+    @Bean
+    NewTopic paymentEventsDlt() {
+        return topic(Topics.PAYMENT_EVENTS + ".DLT");
+    }
 }
