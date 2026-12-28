@@ -1,0 +1,28 @@
+name: E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Build and run e2e
+        run: ./mvnw -B -Pe2e verify -DskipTests
+      - name: Check e2e actually ran
+        run: test -f e2e-tests/target/failsafe-reports/TEST-io.github.xoage.marketplace.e2e.SagaEndToEndIT.xml
+      - name: Upload service logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: e2e-tests/target/e2e-logs
