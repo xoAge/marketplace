@@ -40,6 +40,21 @@
       "name": "stock:write",
       "protocol": "openid-connect",
       "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+    },
+    {
+      "name": "stock:read",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+    },
+    {
+      "name": "payments:read",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+    },
+    {
+      "name": "payments:write",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
     }
   ],
   "clients": [
@@ -53,7 +68,7 @@
       "redirectUris": ["http://localhost:3000/*"],
       "webOrigins": ["+"],
       "attributes": { "pkce.code.challenge.method": "S256" },
-      "defaultClientScopes": ["basic", "orders:read", "orders:write"],
+      "defaultClientScopes": ["basic", "orders:read", "orders:write", "stock:read", "payments:read", "payments:write"],
       "optionalClientScopes": []
     },
     {
@@ -66,7 +81,7 @@
       "redirectUris": ["http://localhost:3001/*"],
       "webOrigins": ["+"],
       "attributes": { "pkce.code.challenge.method": "S256" },
-      "defaultClientScopes": ["basic", "stock:write"],
+      "defaultClientScopes": ["basic", "stock:read", "stock:write"],
       "optionalClientScopes": []
     }
   ],
