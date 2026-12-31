@@ -2,6 +2,7 @@ package io.github.xoage.marketplace.payment.transfer;
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.xoage.marketplace.payment.TestcontainersConfiguration;
+import io.github.xoage.marketplace.payment.support.TestJwt;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,6 +11,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.UUID;
 
@@ -23,6 +25,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TransferApiTest {
 
     private static final String SYSTEM_ID = "00000000-0000-0000-0000-000000000001";
+
+    // Токен с правом читать и менять счета
+    static final RequestPostProcessor TOKEN =
+            TestJwt.as(TestJwt.ALICE, "payments:read", "payments:write");
 
     @Autowired
     MockMvc mvc;
@@ -38,11 +44,13 @@ class TransferApiTest {
         transfer(alice, bob, "120.50").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.type").value("TRANSFER"));
 
-        mvc.perform(get("/api/v1/accounts/{id}", alice)).andExpect(jsonPath("$.balance").value("379.50"));
-        mvc.perform(get("/api/v1/accounts/{id}", bob)).andExpect(jsonPath("$.balance").value("120.50"));
+        mvc.perform(get("/api/v1/accounts/{id}", alice).with(TOKEN))
+                .andExpect(jsonPath("$.balance").value("379.50"));
+        mvc.perform(get("/api/v1/accounts/{id}", bob).with(TOKEN))
+                .andExpect(jsonPath("$.balance").value("120.50"));
 
         // история: новые записи первыми
-        mvc.perform(get("/api/v1/accounts/{id}/entries", alice))
+        mvc.perform(get("/api/v1/accounts/{id}/entries", alice).with(TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].direction").value("DEBIT"))
@@ -51,7 +59,7 @@ class TransferApiTest {
                 .andExpect(jsonPath("$.nextBefore").doesNotExist());
 
         // пагинация: limit=1 даёт курсор следующей страницы
-        mvc.perform(get("/api/v1/accounts/{id}/entries?limit=1", alice))
+        mvc.perform(get("/api/v1/accounts/{id}/entries?limit=1", alice).with(TOKEN))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.nextBefore").isNumber());
     }
@@ -65,8 +73,10 @@ class TransferApiTest {
         transfer(alice, bob, "50.01").andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("INSUFFICIENT_FUNDS"));
 
-        mvc.perform(get("/api/v1/accounts/{id}", alice)).andExpect(jsonPath("$.balance").value("50.00"));
-        mvc.perform(get("/api/v1/accounts/{id}", bob)).andExpect(jsonPath("$.balance").value("0.00"));
+        mvc.perform(get("/api/v1/accounts/{id}", alice).with(TOKEN))
+                .andExpect(jsonPath("$.balance").value("50.00"));
+        mvc.perform(get("/api/v1/accounts/{id}", bob).with(TOKEN))
+                .andExpect(jsonPath("$.balance").value("0.00"));
     }
 
     @Test
@@ -93,6 +103,7 @@ class TransferApiTest {
 
     private String createWallet(String owner) throws Exception {
         String json = mvc.perform(post("/api/v1/accounts")
+                        .with(TOKEN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ownerId\":\"" + owner + "\",\"currency\":\"RUB\"}"))
                 .andExpect(status().isCreated())
@@ -102,6 +113,7 @@ class TransferApiTest {
 
     private ResultActions topup(String accountId, String amount) throws Exception {
         return mvc.perform(post("/api/v1/accounts/{id}/topups", accountId)
+                .with(TOKEN)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"amount\":\"" + amount + "\"}"));
@@ -109,6 +121,7 @@ class TransferApiTest {
 
     private ResultActions transfer(String from, String to, String amount) throws Exception {
         return mvc.perform(post("/api/v1/transfers")
+                .with(TOKEN)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fromAccountId\":\"" + from + "\",\"toAccountId\":\"" + to

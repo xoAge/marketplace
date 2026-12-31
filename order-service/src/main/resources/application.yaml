@@ -26,6 +26,11 @@ spring:
     consumer:
       group-id: order-service
       auto-offset-reset: earliest
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/marketplace}
 
 order:
   outbox:

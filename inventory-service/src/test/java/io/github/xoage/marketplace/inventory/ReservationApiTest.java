@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.xoage.marketplace.inventory.support.TestJwt;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,11 +19,15 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class ReservationApiTest extends AbstractIntegrationTest {
 
     static final UUID P1 = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     static final UUID P2 = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+
+    // Токен с правом читать и менять остатки и резервы
+    static final RequestPostProcessor TOKEN = TestJwt.as(TestJwt.BOB, "stock:read", "stock:write");
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
@@ -34,7 +39,8 @@ class ReservationApiTest extends AbstractIntegrationTest {
 
     @Test
     void setStockReturnsTotalReservedAndAvailable() throws Exception {
-        mvc.perform(put("/api/v1/products/{id}/stock", P1).contentType(APPLICATION_JSON).content("{\"total\": 10}"))
+        mvc.perform(put("/api/v1/products/{id}/stock", P1).with(TOKEN)
+                        .contentType(APPLICATION_JSON).content("{\"total\": 10}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.productId").value(P1.toString()))
                 .andExpect(jsonPath("$.total").value(10))
@@ -94,7 +100,7 @@ class ReservationApiTest extends AbstractIntegrationTest {
 
     @Test
     void invalidBodyReturns400WithFieldErrors() throws Exception {
-        mvc.perform(post("/api/v1/reservations").contentType(APPLICATION_JSON)
+        mvc.perform(post("/api/v1/reservations").with(TOKEN).contentType(APPLICATION_JSON)
                         .content("{\"orderId\":\"" + UUID.randomUUID() + "\",\"items\":[]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
@@ -107,18 +113,18 @@ class ReservationApiTest extends AbstractIntegrationTest {
 
     @Test
     void malformedUuidInPathAndBrokenJsonReturn400WithCode() throws Exception {
-        mvc.perform(get("/api/v1/reservations/not-a-uuid"))
+        mvc.perform(get("/api/v1/reservations/not-a-uuid").with(TOKEN))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
-        mvc.perform(post("/api/v1/reservations").contentType(APPLICATION_JSON).content("{broken"))
+        mvc.perform(post("/api/v1/reservations").with(TOKEN).contentType(APPLICATION_JSON).content("{broken"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test
     void unknownReservationReturns404() throws Exception {
-        mvc.perform(post("/api/v1/reservations/{id}/confirm", UUID.randomUUID()))
+        mvc.perform(post("/api/v1/reservations/{id}/confirm", UUID.randomUUID()).with(TOKEN))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESERVATION_NOT_FOUND"));
     }
@@ -129,10 +135,11 @@ class ReservationApiTest extends AbstractIntegrationTest {
         setStock(P2, 5);
         UUID id = reserveTwo(UUID.randomUUID());
 
-        mvc.perform(post("/api/v1/reservations/{id}/confirm", id))
+        mvc.perform(post("/api/v1/reservations/{id}/confirm", id).with(TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
-        mvc.perform(post("/api/v1/reservations/{id}/confirm", id)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/reservations/{id}/confirm", id).with(TOKEN))
+                .andExpect(status().isOk());
 
         // Списано ровно один раз: total уменьшился, reserved обнулился
         assertThat(total(P1)).isEqualTo(7);
@@ -147,10 +154,11 @@ class ReservationApiTest extends AbstractIntegrationTest {
         setStock(P2, 5);
         UUID id = reserveTwo(UUID.randomUUID());
 
-        mvc.perform(post("/api/v1/reservations/{id}/release", id))
+        mvc.perform(post("/api/v1/reservations/{id}/release", id).with(TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RELEASED"));
-        mvc.perform(post("/api/v1/reservations/{id}/release", id)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/reservations/{id}/release", id).with(TOKEN))
+                .andExpect(status().isOk());
 
         assertThat(total(P1)).isEqualTo(10);
         assertThat(reserved(P1)).isZero();
@@ -163,17 +171,18 @@ class ReservationApiTest extends AbstractIntegrationTest {
         UUID released = reserveOne(UUID.randomUUID(), 2);
         UUID confirmed = reserveOne(UUID.randomUUID(), 3);
 
-        mvc.perform(post("/api/v1/reservations/{id}/release", released)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/reservations/{id}/confirm", confirmed)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/reservations/{id}/release", released).with(TOKEN))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/reservations/{id}/confirm", confirmed).with(TOKEN))
+                .andExpect(status().isOk());
 
-        mvc.perform(post("/api/v1/reservations/{id}/confirm", released))
+        mvc.perform(post("/api/v1/reservations/{id}/confirm", released).with(TOKEN))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_RESERVATION_STATE"));
-        mvc.perform(post("/api/v1/reservations/{id}/release", confirmed))
+        mvc.perform(post("/api/v1/reservations/{id}/release", confirmed).with(TOKEN))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_RESERVATION_STATE"));
 
-        // Конфликты ничего не поменяли: 3 штуки списаны, 2 возвращены
         assertThat(total(P1)).isEqualTo(7);
         assertThat(reserved(P1)).isZero();
     }
@@ -185,13 +194,13 @@ class ReservationApiTest extends AbstractIntegrationTest {
         jdbc.sql("UPDATE reservations SET expires_at = now() - interval '1 hour' WHERE id = :id")
                 .param("id", id).update();
 
-        mvc.perform(post("/api/v1/reservations/{id}/confirm", id))
+        mvc.perform(post("/api/v1/reservations/{id}/confirm", id).with(TOKEN))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("RESERVATION_EXPIRED"));
         assertThat(reserved(P1)).isEqualTo(4);
         assertThat(total(P1)).isEqualTo(10);
 
-        mvc.perform(post("/api/v1/reservations/{id}/release", id))
+        mvc.perform(post("/api/v1/reservations/{id}/release", id).with(TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RELEASED"));
         assertThat(reserved(P1)).isZero();
@@ -200,7 +209,8 @@ class ReservationApiTest extends AbstractIntegrationTest {
     // ---- помощники ----
 
     private void setStock(UUID product, int total) throws Exception {
-        mvc.perform(put("/api/v1/products/{id}/stock", product).contentType(APPLICATION_JSON)
+        mvc.perform(put("/api/v1/products/{id}/stock", product).with(TOKEN)
+                        .contentType(APPLICATION_JSON)
                         .content("{\"total\": " + total + "}"))
                 .andExpect(status().isOk());
     }
@@ -208,7 +218,8 @@ class ReservationApiTest extends AbstractIntegrationTest {
     private ResultActions reserve(UUID order, UUID product, int quantity) throws Exception {
         String body = "{\"orderId\":\"%s\",\"items\":[{\"productId\":\"%s\",\"quantity\":%d}]}"
                 .formatted(order, product, quantity);
-        return mvc.perform(post("/api/v1/reservations").contentType(APPLICATION_JSON).content(body));
+        return mvc.perform(post("/api/v1/reservations").with(TOKEN)
+                .contentType(APPLICATION_JSON).content(body));
     }
 
     private UUID reserveOne(UUID order, int quantity) throws Exception {
@@ -219,7 +230,7 @@ class ReservationApiTest extends AbstractIntegrationTest {
     private UUID reserveTwo(UUID order) throws Exception {
         String body = ("{\"orderId\":\"%s\",\"items\":[{\"productId\":\"%s\",\"quantity\":3},"
                 + "{\"productId\":\"%s\",\"quantity\":2}]}").formatted(order, P1, P2);
-        mvc.perform(post("/api/v1/reservations").contentType(APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/v1/reservations").with(TOKEN).contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
         return reservationId(order);
     }
