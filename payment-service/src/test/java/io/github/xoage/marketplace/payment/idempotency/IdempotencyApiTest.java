@@ -2,6 +2,7 @@ package io.github.xoage.marketplace.payment.idempotency;
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.xoage.marketplace.payment.TestcontainersConfiguration;
+import io.github.xoage.marketplace.payment.support.TestJwt;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.UUID;
 
@@ -23,6 +25,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class IdempotencyApiTest {
+
+    // Токен с правом читать и менять счета
+    static final RequestPostProcessor TOKEN =
+            TestJwt.as(TestJwt.ALICE, "payments:read", "payments:write");
 
     @Autowired
     MockMvc mvc;
@@ -64,6 +70,7 @@ class IdempotencyApiTest {
     void missingKeyIsRejected() throws Exception {
         String account = createWallet();
         mvc.perform(post("/api/v1/accounts/{id}/topups", account)
+                        .with(TOKEN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":\"10.00\"}"))
                 .andExpect(status().isBadRequest())
@@ -94,6 +101,7 @@ class IdempotencyApiTest {
 
     private String createWallet() throws Exception {
         String json = mvc.perform(post("/api/v1/accounts")
+                        .with(TOKEN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ownerId\":\"u-" + UUID.randomUUID() + "\",\"currency\":\"RUB\"}"))
                 .andExpect(status().isCreated())
@@ -103,6 +111,7 @@ class IdempotencyApiTest {
 
     private ResultActions topup(String accountId, String amount, String key) throws Exception {
         return mvc.perform(post("/api/v1/accounts/{id}/topups", accountId)
+                .with(TOKEN)
                 .header("Idempotency-Key", key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"amount\":\"" + amount + "\"}"));
@@ -110,6 +119,7 @@ class IdempotencyApiTest {
 
     private ResultActions transfer(String from, String to, String amount, String key) throws Exception {
         return mvc.perform(post("/api/v1/transfers")
+                .with(TOKEN)
                 .header("Idempotency-Key", key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fromAccountId\":\"" + from + "\",\"toAccountId\":\"" + to
@@ -117,7 +127,7 @@ class IdempotencyApiTest {
     }
 
     private void assertBalance(String accountId, String expected) throws Exception {
-        mvc.perform(get("/api/v1/accounts/{id}", accountId))
+        mvc.perform(get("/api/v1/accounts/{id}", accountId).with(TOKEN))
                 .andExpect(jsonPath("$.balance").value(expected));
     }
 }

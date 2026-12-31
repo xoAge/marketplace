@@ -1,34 +1,37 @@
 package io.github.xoage.marketplace.payment.account;
 
-import static org.springframework.http.MediaType.APPLICATION_JSON;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import io.github.xoage.marketplace.payment.TestcontainersConfiguration;
 import io.github.xoage.marketplace.payment.support.TestJwt;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class PaymentSecurityApiTest {
 
-    @Autowired MockMvc mvc;
+    @Autowired
+    MockMvc mvc;
 
     @Test
     @DisplayName("POST перевода без токена: 401")
     void transferWithoutTokenReturns401() throws Exception {
         mvc.perform(post("/api/v1/transfers")
                         .header("Idempotency-Key", UUID.randomUUID().toString())
-                        .contentType(APPLICATION_JSON).content("{}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -38,7 +41,8 @@ class PaymentSecurityApiTest {
         mvc.perform(post("/api/v1/transfers")
                         .with(TestJwt.as(TestJwt.ALICE, "payments:read"))
                         .header("Idempotency-Key", UUID.randomUUID().toString())
-                        .contentType(APPLICATION_JSON).content("{}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isForbidden());
     }
 
