@@ -26,6 +26,7 @@ final class E2eEnvironment {
     ManagedApp payment;
     ManagedApp inventory;
     ManagedApp order;
+    TestIssuer issuer;
 
     static synchronized E2eEnvironment get() {
         if (instance == null) {
@@ -52,6 +53,7 @@ final class E2eEnvironment {
             }
         }
 
+        issuer = new TestIssuer();
         postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:17"));
         postgres.start();
         db = new Db(postgres.getHost(), postgres.getMappedPort(5432),
@@ -61,7 +63,6 @@ final class E2eEnvironment {
             db.update(postgres.getDatabaseName(), "CREATE DATABASE \"" + name + "\"");
         }
 
-        // Обход из шага 3.6: без него apache/kafka падает на advertised.listeners 0.0.0.0.
         kafka = new KafkaContainer(DockerImageName.parse("apache/kafka:3.9.0"))
                 .withEnv("KAFKA_LISTENERS", "PLAINTEXT://:9092,BROKER://:9093,CONTROLLER://:9094");
         kafka.start();
@@ -99,7 +100,8 @@ final class E2eEnvironment {
                 "--spring.datasource.url=" + db.url(database),
                 "--spring.datasource.username=" + postgres.getUsername(),
                 "--spring.datasource.password=" + postgres.getPassword(),
-                "--spring.kafka.bootstrap-servers=" + bootstrap));
+                "--spring.kafka.bootstrap-servers=" + bootstrap,
+                "--spring.security.oauth2.resourceserver.jwt.issuer-uri=" + issuer.url()));
         result.addAll(extra);
         return result;
     }
@@ -113,6 +115,9 @@ final class E2eEnvironment {
             if (app != null) {
                 app.stop();
             }
+        }
+        if (issuer != null) {
+            issuer.close();
         }
         if (kafka != null) {
             kafka.stop();

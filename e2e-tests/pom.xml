@@ -52,7 +52,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
-                    <skipTests>${e2e.skip}</skipTests>
+                    <skipITs>${e2e.skip}</skipITs>
                     <systemPropertyVariables>
                         <e2e.root>${project.basedir}/..</e2e.root>
                         <e2e.version>${project.version}</e2e.version>

@@ -30,6 +30,7 @@ class SagaEndToEndIT {
     private static final Duration TIMEOUT = Duration.ofSeconds(60);
     private static final Set<String> TERMINAL = Set.of("CONFIRMED", "CANCELLED", "REJECTED");
     private static final Pattern STATUS = Pattern.compile("\"status\"\\s*:\\s*\"([A-Z_]+)\"");
+    private static final String USER_SUB = "11111111-1111-1111-1111-111111111111";
 
     private static E2eEnvironment env;
 
@@ -179,6 +180,10 @@ class SagaEndToEndIT {
         assertThat(untouched).isEqualTo(2);
     }
 
+    private static String bearer() {
+        return "Bearer " + env.issuer.token(USER_SUB, "orders:read", "orders:write");
+    }
+
     // ---------- заказы ----------
 
     private UUID placeOrder(UUID customer, UUID product, int quantity, String price) throws Exception {
@@ -187,6 +192,7 @@ class SagaEndToEndIT {
                  "items":[{"productId":"%s","quantity":%d,"unitPrice":%s}]}
                 """.formatted(customer, product, quantity, price);
         HttpRequest request = HttpRequest.newBuilder(URI.create(orderUrl("/orders")))
+                .header("Authorization", bearer())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
@@ -198,7 +204,10 @@ class SagaEndToEndIT {
 
     private String orderStatus(UUID id) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(orderUrl("/orders/" + id))).GET().build();
+            HttpRequest request = HttpRequest.newBuilder(URI.create(orderUrl("/orders/" + id)))
+                    .header("Authorization", bearer())
+                    .GET()
+                    .build();
             HttpResponse<String> response = env.http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
                 throw new IllegalStateException("GET /orders/" + id + " вернул " + response.statusCode());
